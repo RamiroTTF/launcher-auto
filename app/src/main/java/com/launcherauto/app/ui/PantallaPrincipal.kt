@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -47,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.launcherauto.app.BuildConfig
 import com.launcherauto.app.LauncherViewModel
 import com.launcherauto.app.ajustes.ATAJO_MUSICA
+import com.launcherauto.app.auto.EventosAuto
 import com.launcherauto.app.ajustes.ModoNoche
 import com.launcherauto.app.ajustes.PosicionBarra
 import com.launcherauto.app.ui.tema.LocalTema
@@ -62,7 +64,8 @@ private const val ALTO_BARRA = 84
 private const val ANCHO_BARRA = 92
 
 @Composable
-fun PantallaPrincipal(vm: LauncherViewModel) {
+/** enAuto = se está dibujando en la pantalla de la camioneta (Android Auto), no en el celular. */
+fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false) {
     val ajustes = vm.ajustes.collectAsStateWithLifecycle().value
     if (ajustes == null) {
         Box(Modifier.fillMaxSize().background(Color.Black))
@@ -90,6 +93,11 @@ fun PantallaPrincipal(vm: LauncherViewModel) {
     var seccion by rememberSaveable { mutableStateOf(Seccion.MUSICA) }
     var cajonVelocidad by rememberSaveable { mutableStateOf(false) }
     var avisoCerrado by rememberSaveable { mutableStateOf(false) }
+
+    // Botón de Android Auto (arriba a la derecha): vuelve al reproductor.
+    LaunchedEffect(enAuto) {
+        if (enAuto) EventosAuto.inicio.collect { seccion = Seccion.MUSICA }
+    }
 
     CompositionLocalProvider(LocalTema provides tema) {
         BoxWithConstraints(Modifier.fillMaxSize().background(tema.fondo)) {
@@ -159,7 +167,7 @@ fun PantallaPrincipal(vm: LauncherViewModel) {
             if (n != null && !avisoCerrado) {
                 AvisoActualizacion(
                     version = n.version,
-                    alDescargar = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.url))) },
+                    alDescargar = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                     alCerrar = { avisoCerrado = true },
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
                 )

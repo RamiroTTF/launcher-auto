@@ -14,8 +14,8 @@ android {
         targetSdk = 35
         // Cada versión nueva: subir versionCode en 1 y cambiar versionName.
         // El tag del Release en GitHub tiene que ser "v" + versionName (ej. v0.1.0).
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     // Firma fija: GitHub la arma con los secretos FIRMA_ARCHIVO_B64 y FIRMA_CLAVE.
@@ -66,5 +66,6 @@ dependencies {
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.car.app:app:1.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }

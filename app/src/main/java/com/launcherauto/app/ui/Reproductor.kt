@@ -69,7 +69,7 @@ fun Reproductor(vm: LauncherViewModel) {
             texto = "Activá \"Launcher Auto\" en Acceso a notificaciones. Si Android no te deja, " +
                 "andá a Ajustes > Apps > Launcher Auto > menú de tres puntos > Permitir ajustes restringidos, y volvé a intentar.",
             boton = "Abrir acceso a notificaciones",
-        ) { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        ) { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
         e == null -> Mensaje(
             titulo = "No hay nada sonando",

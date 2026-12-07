@@ -154,7 +154,8 @@ fun Configuracion(vm: LauncherViewModel, a: Ajustes, apps: List<AppInfo>) {
                         Opcion("Dar permiso", true) {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 context.startActivity(
-                                    Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")),
+                                    Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
                             } else {
                                 pedirArchivos.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
