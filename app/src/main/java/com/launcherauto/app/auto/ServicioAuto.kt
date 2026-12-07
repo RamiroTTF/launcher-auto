@@ -1,6 +1,5 @@
 package com.launcherauto.app.auto
 
-import android.app.Application
 import android.content.Intent
 import androidx.car.app.AppManager
 import androidx.car.app.CarAppService
@@ -47,7 +46,7 @@ object EventosAuto {
 
 private class PantallaAuto(ctx: CarContext) : Screen(ctx), SurfaceCallback {
 
-    private val superficie = SuperficieCompose(ctx.applicationContext as Application)
+    private val superficie = SuperficieCompose(ctx)
 
     init {
         ctx.getCarService(AppManager::class.java).setSurfaceCallback(this)

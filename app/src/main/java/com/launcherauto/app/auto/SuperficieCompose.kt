@@ -3,6 +3,8 @@ package com.launcherauto.app.auto
 import android.app.Application
 import android.app.Presentation
 import android.content.Intent
+import android.net.Uri
+import androidx.car.app.CarContext
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Handler
@@ -33,6 +35,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.launcherauto.app.LauncherViewModel
 import com.launcherauto.app.MainActivity
+import com.launcherauto.app.ui.AccionesAuto
 import com.launcherauto.app.ui.PantallaPrincipal
 
 /**
@@ -40,7 +43,26 @@ import com.launcherauto.app.ui.PantallaPrincipal
  * Android Auto: se crea una pantalla virtual con esa superficie y se muestra ahí.
  * Los toques del auto llegan como "clic" y "arrastre" y se reenvían a la pantalla.
  */
-class SuperficieCompose(private val app: Application) : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
+class SuperficieCompose(private val carContext: CarContext) : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
+
+    private val app = carContext.applicationContext as Application
+
+    private val acciones = object : AccionesAuto {
+        override fun abrirMapa() = intentar {
+            carContext.startCarApp(Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:0,0?q=")))
+        }
+
+        override fun abrirTelefono() = intentar {
+            carContext.startCarApp(Intent(Intent.ACTION_DIAL, Uri.parse("tel:")))
+        }
+
+        private fun intentar(accion: () -> Unit): Boolean = try {
+            accion()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
 
     private val registro = LifecycleRegistry(this)
     private val guardado = SavedStateRegistryController.create(this)
@@ -120,7 +142,7 @@ class SuperficieCompose(private val app: Application) : LifecycleOwner, SavedSta
             setViewTreeViewModelStoreOwner(this@SuperficieCompose)
             setContent {
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides resultados) {
-                    PantallaPrincipal(vm, enAuto = true)
+                    PantallaPrincipal(vm, enAuto = true, acciones = acciones)
                 }
             }
         }

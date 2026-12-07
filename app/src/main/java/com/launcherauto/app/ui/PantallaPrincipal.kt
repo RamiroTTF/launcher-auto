@@ -60,12 +60,21 @@ import java.util.Calendar
 
 enum class Seccion { MUSICA, APPS, CONFIG }
 
+/**
+ * Lo que se puede abrir directo en la pantalla de la camioneta.
+ * Android Auto solo deja abrir su navegador y su teléfono; devuelven false si no se pudo.
+ */
+interface AccionesAuto {
+    fun abrirMapa(): Boolean
+    fun abrirTelefono(): Boolean
+}
+
 private const val ALTO_BARRA = 84
 private const val ANCHO_BARRA = 92
 
 @Composable
 /** enAuto = se está dibujando en la pantalla de la camioneta (Android Auto), no en el celular. */
-fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false) {
+fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false, acciones: AccionesAuto? = null) {
     val ajustes = vm.ajustes.collectAsStateWithLifecycle().value
     if (ajustes == null) {
         Box(Modifier.fillMaxSize().background(Color.Black))
@@ -94,6 +103,29 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false) {
     var cajonVelocidad by rememberSaveable { mutableStateOf(false) }
     var avisoCerrado by rememberSaveable { mutableStateOf(false) }
 
+    // Aviso corto arriba (por ejemplo, "esta app todavía no se abre en el auto").
+    var aviso by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(aviso) {
+        if (aviso != null) {
+            delay(5000)
+            aviso = null
+        }
+    }
+
+    // Abrir una app: en el celular, normal. En el auto, solo mapa y teléfono van a la pantalla de la camioneta.
+    val abrir: (String) -> Unit = { paquete ->
+        if (!enAuto || acciones == null) {
+            vm.abrirApp(paquete)
+        } else {
+            val nombre = apps.firstOrNull { it.paquete == paquete }?.nombre ?: "Esa app"
+            when (iconoParaPaquete(paquete)) {
+                Iconos.mapa -> if (!acciones.abrirMapa()) aviso = "No se pudo abrir el mapa. Abrilo desde el menú de Android Auto."
+                Iconos.llamadas -> if (!acciones.abrirTelefono()) aviso = "No se pudo abrir el teléfono. Abrilo desde el menú de Android Auto."
+                else -> aviso = "$nombre todavía no se puede abrir en la pantalla del auto (viene con el espejado). Por ahora, desde el menú de Android Auto."
+            }
+        }
+    }
+
     // Botón de Android Auto (arriba a la derecha): vuelve al reproductor.
     LaunchedEffect(enAuto) {
         if (enAuto) EventosAuto.inicio.collect { seccion = Seccion.MUSICA }
@@ -117,7 +149,7 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false) {
             Box(Modifier.fillMaxSize().padding(relleno)) {
                 when (seccion) {
                     Seccion.MUSICA -> Reproductor(vm)
-                    Seccion.APPS -> PantallaApps(apps, alAbrir = vm::abrirApp, alConfigurar = { seccion = Seccion.CONFIG })
+                    Seccion.APPS -> PantallaApps(apps, alAbrir = abrir, alConfigurar = { seccion = Seccion.CONFIG })
                     Seccion.CONFIG -> Configuracion(vm, ajustes, apps)
                 }
             }
@@ -129,7 +161,7 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false) {
                 } else {
                     val app = apps.firstOrNull { it.paquete == clave } ?: return@mapNotNull null
                     ItemBarra(clave, app.nombre, iconoParaPaquete(clave), app.nombre.take(1).uppercase(), false) {
-                        vm.abrirApp(clave)
+                        abrir(clave)
                     }
                 }
             } + ItemBarra("menu", "Apps y configuración", Iconos.menu, "", seccion != Seccion.MUSICA) {
@@ -160,6 +192,21 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false) {
                     alCambiar = { cajonVelocidad = it },
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
+            }
+
+            // Aviso corto.
+            aviso?.let { texto ->
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 16.dp)
+                        .widthIn(max = 720.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(tema.vidrio)
+                        .border(1.dp, tema.linea, RoundedCornerShape(18.dp))
+                        .clickable { aviso = null }
+                        .padding(horizontal = 22.dp, vertical = 14.dp),
+                ) { Texto(texto, 17.sp, lineas = 3) }
             }
 
             // Aviso de versión nueva.
