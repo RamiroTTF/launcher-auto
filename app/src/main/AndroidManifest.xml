@@ -35,6 +35,11 @@
         <intent>
             <action android:name="android.intent.action.DIAL" />
         </intent>
+        <!-- Apps que Android Auto deja abrir en la pantalla del auto -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.CAR_LAUNCHER" />
+        </intent>
     </queries>
 
     <application

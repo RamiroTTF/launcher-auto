@@ -65,7 +65,7 @@ enum class Seccion { MUSICA, LLAMADAS, APPS, CONFIG }
  * Android Auto solo deja abrir su navegador y su teléfono; devuelven false si no se pudo.
  */
 interface AccionesAuto {
-    fun abrirMapa(): Boolean
+    fun abrirMapa(paquete: String): Boolean
     fun abrirTelefono(): Boolean
     fun abrirApp(paquete: String): Boolean = false
 }
@@ -123,8 +123,12 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false, acciones: 
         } else {
             val nombre = apps.firstOrNull { it.paquete == paquete }?.nombre ?: "Esa app"
             when (iconoParaPaquete(paquete)) {
-                Iconos.mapa -> if (!acciones.abrirMapa()) aviso = "No se pudo abrir el mapa. Abrilo desde el menú de Android Auto."
-                else -> if (!acciones.abrirApp(paquete)) aviso = "$nombre todavía no se puede abrir en la pantalla del auto (viene con el espejado). Por ahora, desde el menú de Android Auto."
+                Iconos.mapa -> aviso = if (acciones.abrirMapa(paquete)) {
+                    "$nombre se abrió en el celular: elegí el destino ahí (con el auto parado). El viaje aparece en Android Auto."
+                } else {
+                    "No se pudo abrir $nombre. Abrilo desde el menú de Android Auto."
+                }
+                else -> if (!acciones.abrirApp(paquete)) aviso = "$nombre no se puede abrir en la pantalla del auto."
             }
         }
     }
@@ -153,7 +157,7 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false, acciones: 
                 when (seccion) {
                     Seccion.MUSICA -> Reproductor(vm)
                     Seccion.LLAMADAS -> PantallaLlamadas(alAvisar = { aviso = it })
-                    Seccion.APPS -> PantallaApps(apps, alAbrir = abrir, alConfigurar = { seccion = Seccion.CONFIG })
+                    Seccion.APPS -> PantallaApps(if (enAuto) apps.filter { it.enAuto } else apps, enAuto, alAbrir = abrir, alConfigurar = { seccion = Seccion.CONFIG })
                     Seccion.CONFIG -> Configuracion(vm, ajustes, apps)
                 }
             }
@@ -165,6 +169,8 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false, acciones: 
                 } else {
                     val app = apps.firstOrNull { it.paquete == clave } ?: return@mapNotNull null
                     val icono = iconoParaPaquete(clave)
+                    // En el auto solo quedan los atajos que funcionan ahí.
+                    if (enAuto && icono != Iconos.mapa && icono != Iconos.llamadas && !app.enAuto) return@mapNotNull null
                     val activo = icono == Iconos.llamadas && seccion == Seccion.LLAMADAS
                     ItemBarra(clave, app.nombre, icono, app.nombre.take(1).uppercase(), activo) {
                         abrir(clave)

@@ -28,7 +28,7 @@ import com.launcherauto.app.ui.tema.LocalTema
 
 /** Grilla con todas las apps del celular, y el acceso a Configuración. */
 @Composable
-fun PantallaApps(apps: List<AppInfo>, alAbrir: (String) -> Unit, alConfigurar: () -> Unit) {
+fun PantallaApps(apps: List<AppInfo>, enAuto: Boolean, alAbrir: (String) -> Unit, alConfigurar: () -> Unit) {
     val tema = LocalTema.current
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -47,6 +47,13 @@ fun PantallaApps(apps: List<AppInfo>, alAbrir: (String) -> Unit, alConfigurar: (
                 IconoLinea(Iconos.ajustes, tema.acento, 22.dp)
                 Etiqueta("Configuración", color = tema.texto)
             }
+        }
+        if (enAuto && apps.isEmpty()) {
+            Texto(
+                "Ninguna app del celular está preparada para abrirse en el auto. Las que modifiques con AA Anything van a aparecer acá.",
+                17.sp, color = tema.suave, lineas = 3,
+            )
+            return@Column
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 128.dp),

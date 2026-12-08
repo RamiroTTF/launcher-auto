@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.launcherauto.app.apps.AppsInstaladas
 import com.launcherauto.app.ui.AccionesAuto
 import com.launcherauto.app.ui.PantallaPrincipal
 
@@ -38,11 +39,11 @@ class MainActivity : ComponentActivity() {
 
     private fun enAuto() = pantallaId() != Display.DEFAULT_DISPLAY
 
-    /** Abre otra app en la pantalla del auto. Si Android Auto no lo deja, devuelve false. */
-    private fun abrirEnAuto(intent: Intent?): Boolean {
+    /** Abre otra app en una pantalla (la del auto o la del celular). Si no se pudo, devuelve false. */
+    private fun abrirEnPantalla(intent: Intent?, pantalla: Int): Boolean {
         if (intent == null) return false
         return try {
-            val opciones = ActivityOptions.makeBasic().setLaunchDisplayId(pantallaId())
+            val opciones = ActivityOptions.makeBasic().setLaunchDisplayId(pantalla)
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), opciones.toBundle())
             true
         } catch (e: Exception) {
@@ -51,9 +52,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private val acciones = object : AccionesAuto {
-        override fun abrirMapa() = abrirEnAuto(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=")))
-        override fun abrirTelefono() = abrirEnAuto(Intent(Intent.ACTION_DIAL, Uri.parse("tel:")))
-        override fun abrirApp(paquete: String) = abrirEnAuto(packageManager.getLaunchIntentForPackage(paquete))
+        // Waze y Google Maps no se pueden abrir adentro de otra app en el auto: se abren en el celular
+        // para elegir el destino, y Android Auto muestra el viaje con su propia pantalla.
+        override fun abrirMapa(paquete: String) =
+            abrirEnPantalla(packageManager.getLaunchIntentForPackage(paquete), Display.DEFAULT_DISPLAY)
+        override fun abrirTelefono() = false
+        override fun abrirApp(paquete: String) =
+            abrirEnPantalla(AppsInstaladas.intentAuto(this@MainActivity, paquete), pantallaId())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

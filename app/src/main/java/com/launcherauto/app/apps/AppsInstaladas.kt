@@ -8,7 +8,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.launcherauto.app.ajustes.ATAJO_MUSICA
 
-data class AppInfo(val paquete: String, val nombre: String, val icono: ImageBitmap)
+/** enAuto = la app se puede abrir en la pantalla de la camioneta (declara la categoría de Android Auto). */
+data class AppInfo(val paquete: String, val nombre: String, val icono: ImageBitmap, val enAuto: Boolean = false)
+
+/** Categoría que Android Auto pide para dejar abrir una app en el auto (la que agregan AABrowser y AA Anything). */
+const val CATEGORIA_AUTO = "android.intent.category.CAR_LAUNCHER"
 
 object AppsInstaladas {
 
@@ -17,17 +21,32 @@ object AppsInstaladas {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         @Suppress("DEPRECATION")
         val actividades = pm.queryIntentActivities(intent, 0)
+        val deAuto = paquetesDeAuto(context)
         return actividades
             .map { ri ->
                 AppInfo(
                     paquete = ri.activityInfo.packageName,
                     nombre = ri.loadLabel(pm).toString(),
                     icono = ri.loadIcon(pm).toBitmap(128, 128).asImageBitmap(),
+                    enAuto = ri.activityInfo.packageName in deAuto,
                 )
             }
             .filter { it.paquete != context.packageName }
             .distinctBy { it.paquete }
             .sortedBy { it.nombre.lowercase() }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun actividadesDeAuto(context: Context) =
+        context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(CATEGORIA_AUTO), 0)
+
+    private fun paquetesDeAuto(context: Context): Set<String> =
+        actividadesDeAuto(context).map { it.activityInfo.packageName }.toSet()
+
+    /** La pantalla de la app preparada para el auto (null si la app no tiene una). */
+    fun intentAuto(context: Context, paquete: String): Intent? {
+        val ai = actividadesDeAuto(context).firstOrNull { it.activityInfo.packageName == paquete }?.activityInfo ?: return null
+        return Intent(Intent.ACTION_MAIN).addCategory(CATEGORIA_AUTO).setClassName(ai.packageName, ai.name)
     }
 
     fun abrir(context: Context, paquete: String) {

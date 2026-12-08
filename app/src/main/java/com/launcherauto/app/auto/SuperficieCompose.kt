@@ -48,7 +48,7 @@ class SuperficieCompose(private val carContext: CarContext) : LifecycleOwner, Sa
     private val app = carContext.applicationContext as Application
 
     private val acciones = object : AccionesAuto {
-        override fun abrirMapa() = intentar {
+        override fun abrirMapa(paquete: String) = intentar {
             carContext.startCarApp(Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:0,0?q=")))
         }
 

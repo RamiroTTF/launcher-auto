@@ -14,8 +14,8 @@ android {
         targetSdk = 35
         // Cada versión nueva: subir versionCode en 1 y cambiar versionName.
         // El tag del Release en GitHub tiene que ser "v" + versionName (ej. v0.1.0).
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.5.0"
     }
 
     // Firma fija: GitHub la arma con los secretos FIRMA_ARCHIVO_B64 y FIRMA_CLAVE.
