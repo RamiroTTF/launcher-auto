@@ -58,7 +58,7 @@ import com.launcherauto.app.ui.tema.construirTema
 import kotlinx.coroutines.delay
 import java.util.Calendar
 
-enum class Seccion { MUSICA, APPS, CONFIG }
+enum class Seccion { MUSICA, LLAMADAS, APPS, CONFIG }
 
 /**
  * Lo que se puede abrir directo en la pantalla de la camioneta.
@@ -115,13 +115,15 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false, acciones: 
 
     // Abrir una app: en el celular, normal. En el auto, solo mapa y teléfono van a la pantalla de la camioneta.
     val abrir: (String) -> Unit = { paquete ->
-        if (!enAuto || acciones == null) {
+        if (iconoParaPaquete(paquete) == Iconos.llamadas) {
+            // Llamadas: marcador propio, en el celular y en el auto.
+            seccion = Seccion.LLAMADAS
+        } else if (!enAuto || acciones == null) {
             vm.abrirApp(paquete)
         } else {
             val nombre = apps.firstOrNull { it.paquete == paquete }?.nombre ?: "Esa app"
             when (iconoParaPaquete(paquete)) {
                 Iconos.mapa -> if (!acciones.abrirMapa()) aviso = "No se pudo abrir el mapa. Abrilo desde el menú de Android Auto."
-                Iconos.llamadas -> if (!acciones.abrirTelefono()) aviso = "No se pudo abrir el teléfono. Abrilo desde el menú de Android Auto."
                 else -> if (!acciones.abrirApp(paquete)) aviso = "$nombre todavía no se puede abrir en la pantalla del auto (viene con el espejado). Por ahora, desde el menú de Android Auto."
             }
         }
@@ -150,6 +152,7 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false, acciones: 
             Box(Modifier.fillMaxSize().padding(relleno)) {
                 when (seccion) {
                     Seccion.MUSICA -> Reproductor(vm)
+                    Seccion.LLAMADAS -> PantallaLlamadas(alAvisar = { aviso = it })
                     Seccion.APPS -> PantallaApps(apps, alAbrir = abrir, alConfigurar = { seccion = Seccion.CONFIG })
                     Seccion.CONFIG -> Configuracion(vm, ajustes, apps)
                 }
@@ -161,11 +164,13 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false, acciones: 
                     ItemBarra(clave, "Música", Iconos.musica, "M", seccion == Seccion.MUSICA) { seccion = Seccion.MUSICA }
                 } else {
                     val app = apps.firstOrNull { it.paquete == clave } ?: return@mapNotNull null
-                    ItemBarra(clave, app.nombre, iconoParaPaquete(clave), app.nombre.take(1).uppercase(), false) {
+                    val icono = iconoParaPaquete(clave)
+                    val activo = icono == Iconos.llamadas && seccion == Seccion.LLAMADAS
+                    ItemBarra(clave, app.nombre, icono, app.nombre.take(1).uppercase(), activo) {
                         abrir(clave)
                     }
                 }
-            } + ItemBarra("menu", "Apps y configuración", Iconos.menu, "", seccion != Seccion.MUSICA) {
+            } + ItemBarra("menu", "Apps y configuración", Iconos.menu, "", seccion == Seccion.APPS || seccion == Seccion.CONFIG) {
                 seccion = if (seccion == Seccion.APPS) Seccion.MUSICA else Seccion.APPS
             }
             Barra(
