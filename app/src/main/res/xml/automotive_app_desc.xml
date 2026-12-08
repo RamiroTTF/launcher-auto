@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Igual que AABrowser: Android Auto (Android 15 o más) lista la app y abre MainActivity en la pantalla del auto. -->
 <automotiveApp>
-    <uses name="template" />
+    <uses name="media" />
 </automotiveApp>

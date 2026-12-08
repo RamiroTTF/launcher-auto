@@ -37,6 +37,7 @@
         android:roundIcon="@drawable/ic_launcher"
         android:label="Launcher Auto"
         android:supportsRtl="true"
+        android:appCategory="game"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <!-- Android Auto -->
@@ -45,28 +46,27 @@
             android:resource="@xml/automotive_app_desc" />
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
-            android:value="5" />
-
-        <service
-            android:name=".auto.ServicioAuto"
-            android:exported="true"
-            android:icon="@drawable/ic_launcher"
-            android:label="Launcher Auto">
-            <intent-filter>
-                <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.NAVIGATION" />
-            </intent-filter>
-        </service>
+            android:value="7" />
+        <meta-data
+            android:name="distractionOptimized"
+            android:value="true" />
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:screenOrientation="sensorLandscape"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <!-- Esto es lo que hace aparecer la app en Android Auto (mismo método que AABrowser) -->
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+                <category android:name="androidx.car.app.category.NAVIGATION" />
+                <category android:name="android.intent.category.APP_MAPS" />
             </intent-filter>
+            <meta-data android:name="distractionOptimized" android:value="true" />
         </activity>
 
         <!-- Acceso a notificaciones: es lo que deja leer y controlar cualquier reproductor -->

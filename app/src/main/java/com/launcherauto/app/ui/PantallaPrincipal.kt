@@ -67,6 +67,7 @@ enum class Seccion { MUSICA, APPS, CONFIG }
 interface AccionesAuto {
     fun abrirMapa(): Boolean
     fun abrirTelefono(): Boolean
+    fun abrirApp(paquete: String): Boolean = false
 }
 
 private const val ALTO_BARRA = 84
@@ -121,7 +122,7 @@ fun PantallaPrincipal(vm: LauncherViewModel, enAuto: Boolean = false, acciones: 
             when (iconoParaPaquete(paquete)) {
                 Iconos.mapa -> if (!acciones.abrirMapa()) aviso = "No se pudo abrir el mapa. Abrilo desde el menú de Android Auto."
                 Iconos.llamadas -> if (!acciones.abrirTelefono()) aviso = "No se pudo abrir el teléfono. Abrilo desde el menú de Android Auto."
-                else -> aviso = "$nombre todavía no se puede abrir en la pantalla del auto (viene con el espejado). Por ahora, desde el menú de Android Auto."
+                else -> if (!acciones.abrirApp(paquete)) aviso = "$nombre todavía no se puede abrir en la pantalla del auto (viene con el espejado). Por ahora, desde el menú de Android Auto."
             }
         }
     }
